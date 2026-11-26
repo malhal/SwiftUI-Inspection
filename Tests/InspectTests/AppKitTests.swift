@@ -1,4 +1,4 @@
-#if canImport(AppKit)
+#if os(macOS)
 
 import XCTest
 import SwiftUI
@@ -14,6 +14,7 @@ struct InspectTestView<U: View>: View {
     }
 }
 
+@MainActor
 final class AppKitTests: XCTestCase {
     enum Constants {
         static let testString1 = "x"
@@ -33,6 +34,21 @@ final class AppKitTests: XCTestCase {
         window.contentView = NSHostingView(rootView: view)
         window.makeKeyAndOrderFront(nil)
         window.layoutIfNeeded()
+        self.window = window
+    }
+    
+    private var window: NSWindow?
+    
+    /// Skips the test if SwiftUI doesn't use a `T` in the presented window, e.g. on macOS 27 it draws
+    /// `Button`, `Toggle` and `Slider` itself, so there's no AppKit view for `inspect` to find.
+    func skipUnlessSwiftUIUses<T: NSView>(_ type: T.Type) throws {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        func contains(_ view: NSView) -> Bool {
+            view is T || view.subviews.contains(where: contains)
+        }
+        guard let contentView = window?.contentView, contains(contentView) else {
+            throw XCTSkip("SwiftUI doesn't use \(T.self) for this control on this version of macOS.")
+        }
     }
     
     func testTextField() throws {
@@ -133,6 +149,7 @@ final class AppKitTests: XCTestCase {
                 Spacer()
             }
         )
+        try skipUnlessSwiftUIUses(NSButton.self)
         
         wait(for: [expectation], timeout: 1)
     }
@@ -151,6 +168,7 @@ final class AppKitTests: XCTestCase {
                 Toggle(Constants.failString2, isOn: .constant(false))
             }
         )
+        try skipUnlessSwiftUIUses(NSButton.self)
         
         wait(for: [expectation], timeout: 1)
     }
@@ -168,6 +186,7 @@ final class AppKitTests: XCTestCase {
                     }
             }
         )
+        try skipUnlessSwiftUIUses(NSSlider.self)
         
         wait(for: [expectation], timeout: 1)
     }
@@ -242,164 +261,5 @@ final class AppKitTests: XCTestCase {
         
         wait(for: [expectation], timeout: 1)
     }
-    
-    /*func testNavigationController() throws {
-        let expectation = XCTestExpectation()
-        let expectation2 = XCTestExpectation()
-        let barExpectation = XCTestExpectation()
-        
-        present(
-            view: InspectTestView {
-                NavigationView {
-                    Text("")
-                        .navigationBarTitle(Text(Constants.testString1))
-                }
-                .inspect { controller in
-                    expectation.fulfill()
-                }
-            }
-        )
-        
-        present(
-            view: InspectTestView {
-                TabView {
-                    NavigationView {
-                        Text("")
-                            .navigationBarTitle(Text(Constants.testString1))
-                    }
-                    .inspect { controller in
-                        expectation2.fulfill()
-                    }
-                }
-            }
-        )
-        
-        present(
-            view: InspectTestView {
-                NavigationView {
-                    Text("")
-                        .navigationBarTitle(Text(Constants.testString1))
-                }
-                .inspectNavigationBar { bar in
-                    barExpectation.fulfill()
-                }
-            }
-        )
-        
-        wait(for: [expectation], timeout: 1)
-        wait(for: [expectation2], timeout: 1)
-        wait(for: [barExpectation], timeout: 1)
-    }
-    
-    func testSplitViewController() throws {
-        let expectation = XCTestExpectation()
-        let expectation2 = XCTestExpectation()
-        
-        present(
-            view: InspectTestView {
-                NavigationView {
-                    Text("")
-                        .navigationBarTitle(Text(Constants.testString1))
-                }
-                .inspectSplitViewController { controller in
-                    expectation.fulfill()
-                }
-            }
-        )
-        
-        present(
-            view: InspectTestView {
-                TabView {
-                    NavigationView {
-                        Text("")
-                            .navigationBarTitle(Text(Constants.testString1))
-                    }
-                    .inspectSplitViewController { controller in
-                        expectation2.fulfill()
-                    }
-                }
-            }
-        )
-        
-        wait(for: [expectation, expectation2], timeout: 1)
-    }
-    
-    func testTabBarController() throws {
-        let expectation = XCTestExpectation()
-        let expectation2 = XCTestExpectation()
-        let barExpectation = XCTestExpectation()
-        
-        present(
-            view: InspectTestView {
-                TabView {
-                    Text("1")
-                        .tabItem {
-                            Image(systemName: "circle")
-                            Text(Constants.testString1)
-                        }
-                    Text("2")
-                        .tabItem {
-                            Image(systemName: "circle")
-                            Text(Constants.testString2)
-                        }
-                }
-                .inspect { controller in
-                    XCTAssertEqual(controller.tabBar.items?.first?.title, Constants.testString1)
-                    XCTAssertEqual(controller.tabBar.items?.last?.title, Constants.testString2)
-                    expectation.fulfill()
-                }
-            }
-        )
-        
-        present(
-            view: InspectTestView {
-                TabView {
-                    NavigationView {
-                        Text("1")
-                    }
-                    .tabItem {
-                        Image(systemName: "circle")
-                        Text(Constants.testString1)
-                    }
-                    NavigationView {
-                        Text("2")
-                    }
-                    .tabItem {
-                        Image(systemName: "circle")
-                        Text(Constants.testString2)
-                    }
-                }
-                .inspect { controller in
-                    XCTAssertEqual(controller.tabBar.items?.first?.title, Constants.testString1)
-                    XCTAssertEqual(controller.tabBar.items?.last?.title, Constants.testString2)
-                    expectation2.fulfill()
-                }
-            }
-        )
-        
-        present(
-            view: InspectTestView {
-                TabView {
-                    Text("1")
-                        .tabItem {
-                            Image(systemName: "circle")
-                            Text(Constants.testString1)
-                        }
-                    Text("2")
-                        .tabItem {
-                            Image(systemName: "circle")
-                            Text(Constants.testString2)
-                        }
-                }
-                .inspectTabBar { tabBar in
-                    XCTAssertEqual(tabBar.items?.first?.title, Constants.testString1)
-                    XCTAssertEqual(tabBar.items?.last?.title, Constants.testString2)
-                    barExpectation.fulfill()
-                }
-            }
-        )
-        
-        wait(for: [expectation, expectation2, barExpectation], timeout: 1)
-    }*/
 }
 #endif

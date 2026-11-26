@@ -1,4 +1,4 @@
-#if canImport(AppKit)
+#if os(macOS)
 
 import SwiftUI
 import AppKit
@@ -24,6 +24,7 @@ extension View {
     }
 }
 
+@MainActor
 public extension TextField {
     /// Finds a `NSTextField` from a `TextField`.
     func inspect(customize: @escaping (NSTextField) -> Void) -> some View {
@@ -32,6 +33,7 @@ public extension TextField {
 }
 
 @available(macOS 11.0, *)
+@MainActor
 public extension TextEditor {
     /// Finds a `NSTextView` from a `TextEditor`.
     func inspect(customize: @escaping (NSTextView) -> Void) -> some View {

@@ -8,7 +8,7 @@ enum InspectionOption {
     /// The subframe inspection option, where the searched view is contained anywhere within the original frame.
     case subFrame
     
-    #if canImport(AppKit)
+    #if os(macOS)
     /// The frame is matched with neither the origin nor the size updated with the safeAreaInsets.
     case excludingSafeArea
     /// The frame has the safeAreaInsets added to its size.
